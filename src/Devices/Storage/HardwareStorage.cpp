@@ -317,7 +317,15 @@ size_t HardwareStorage::deviceCapacity()
 int32_t HardwareStorage::readRawSectors(uint8_t* buffer, uint32_t lba, uint32_t sectors)
 {
 #if defined(USE_SD_INTERFACE)
-    return FILE_INTERFACE.readRAW((uint8_t*) buffer, lba);
+    const size_t ss = FILE_INTERFACE.sectorSize();
+    for (uint32_t i = 0; i < sectors; i++)
+    {
+        if (FILE_INTERFACE.readRAW(buffer + (i * ss), lba + i) <= 0)
+        {
+            return -1;
+        }
+    }
+    return (int32_t)(sectors * ss);
 #elif defined (USE_SD_MMC_INTERFACE)
     if (sdmmc_read_sectors(FILE_INTERFACE.getCard(), buffer, lba, sectors) == ESP_OK)
     {
@@ -332,7 +340,15 @@ int32_t HardwareStorage::readRawSectors(uint8_t* buffer, uint32_t lba, uint32_t 
 int32_t HardwareStorage::writeRawSectors(uint8_t* buffer, uint32_t lba, uint32_t sectors)
 {
 #if defined(USE_SD_INTERFACE)
-    return FILE_INTERFACE.writeRAW(buffer, lba);
+    const size_t ss = FILE_INTERFACE.sectorSize();
+    for (uint32_t i = 0; i < sectors; i++)
+    {
+        if (FILE_INTERFACE.writeRAW(buffer + (i * ss), lba + i) <= 0)
+        {
+            return -1;
+        }
+    }
+    return (int32_t)(sectors * ss);
 #elif defined (USE_SD_MMC_INTERFACE)
     if (sdmmc_write_sectors(FILE_INTERFACE.getCard(), buffer, lba, sectors) == ESP_OK)
     {
